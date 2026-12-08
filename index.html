@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telegram Chess</title>
+<style>
+body {
+  background: #17202b;
+  color: white;
+  font-family: Arial;
+  text-align: center;
+  padding: 15px;
+}
+h1 { color: #f5c451; }
+#board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  max-width: 420px;
+  margin: 20px auto;
+  border: 4px solid #b58863;
+}
+.square {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(25px, 8vw, 48px);
+  cursor: pointer;
+}
+.light { background: #f0d9b5; }
+.dark { background: #b58863; }
+.selected { background: #f5d442; }
+button {
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 8px;
+  margin: 5px;
+}
+</style>
+</head>
+<body>
+<h1>♟ Telegram Chess</h1>
+<p id="status">Oq donalar yuradi</p>
+<div id="board"></div>
+<button onclick="location.reload()">Qayta boshlash</button>
+
+<script>
+const initial = [
+"rnbqkbnr",
+"pppppppp",
+"........",
+"........",
+"........",
+"........",
+"PPPPPPPP",
+"RNBQKBNR"
+];
+const symbols = {
+K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",
+k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"
+};
+let board = initial.map(row => row.split(""));
+let turn = "white";
+let selected = null;
+
+function draw() {
+  const el = document.getElementById("board");
+  el.innerHTML = "";
+  for(let r=0;r<8;r++) {
+    for(let c=0;c<8;c++) {
+      const cell = document.createElement("div");
+      cell.className = "square " + ((r+c)%2 ? "dark":"light");
+      if(selected && selected[0]===r && selected[1]===c)
+        cell.classList.add("selected");
+      const p = board[r][c];
+      cell.textContent = symbols[p] || "";
+      cell.onclick = () => clickSquare(r,c);
+      el.appendChild(cell);
+    }
+  }
+  document.getElementById("status").textContent =
+    turn==="white" ? "Oq donalar yuradi" : "Qora donalar yuradi";
+}
+
+function clickSquare(r,c) {
+  const p = board[r][c];
+  if(selected) {
+    const [sr,sc] = selected;
+    if(sr===r && sc===c) {
+      selected=null;
+    } else if(board[sr][sc] &&
+      ((turn==="white" && board[sr][sc]===board[sr][sc].toUpperCase()) ||
+       (turn==="black" && board[sr][sc]===board[sr][sc].toLowerCase()))) {
+      if(validMove(sr,sc,r,c)) {
+        board[r][c]=board[sr][sc];
+        board[sr][sc]=".";
+        turn=turn==="white"?"black":"white";
+      }
+      selected=null;
+    } else {
+      selected=null;
+    }
+  } else if(p!=="." &&
+    ((turn==="white" && p===p.toUpperCase()) ||
+     (turn==="black" && p===p.toLowerCase()))) {
+    selected=[r,c];
+  }
+  draw();
+}
+
+function validMove(sr,sc,r,c) {
+  const p=board[sr][sc];
+  const target=board[r][c];
+  if(target!=="." && (p===p.toUpperCase())===(target===target.toUpperCase())) return false;
+  const dr=r-sr, dc=c-sc, a=p.toLowerCase();
+  if(a==="p") {
+    const d=p===p.toUpperCase()?-1:1;
+    if(dc===0 && dr===d && target===".") return true;
+    if(dc===0 && dr===2*d && target==="." &&
+       sr===(d===-1?6:1) && board[sr+d][sc]===".") return true;
+    if(Math.abs(dc)===1 && dr===d && target!==".") return true;
+  }
+  if(a==="n") return Math.abs(dr)*Math.abs(dc)===2;
+  if(a==="k") return Math.max(Math.abs(dr),Math.abs(dc))===1;
+  if(a==="b" && Math.abs(dr)===Math.abs(dc)) return clearPath(sr,sc,r,c);
+  if(a==="r" && (dr===0 || dc===0)) return clearPath(sr,sc,r,c);
+  if(a==="q" && (dr===0 || dc===0 || Math.abs(dr)===Math.abs(dc)))
+    return clearPath(sr,sc,r,c);
+  return false;
+}
+
+function clearPath(sr,sc,r,c) {
+  const dr=Math.sign(r-sr), dc=Math.sign(c-sc);
+  let y=sr+dr, x=sc+dc;
+  while(y!==r || x!==c) {
+    if(board[y][x]!==".") return false;
+    y+=dr; x+=dc;
+  }
+  return true;
+}
+draw();
+</script>
+</body>
+  </html>
